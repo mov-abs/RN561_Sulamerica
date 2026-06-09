@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absoluta Saúde — Gerador de Cartas RN561 · SulAmérica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    /* Paleta SulAmérica */
+    --laranja:#EF7D00; --laranja-esc:#D9521E; --azul:#1B3A6B; --azul-claro:#2E5A9C;
+    --grad:linear-gradient(120deg,#EF7D00 0%,#F39200 45%,#D9521E 100%);
+    --branco:#ffffff; --cinza-bg:#f4f5f6; --cinza-card:#fafbfb;
+    --cinza-borda:#e4e7e9; --texto:#1f2933; --texto-suave:#6b757c;
+    --sombra:0 1px 3px rgba(31,41,51,.06),0 8px 24px rgba(31,41,51,.05);
+    --raio:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',system-ui,sans-serif;background:var(--cinza-bg);
+    color:var(--texto);line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px}
+
+  /* Topo */
+  header{padding:28px 0;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .logo{
+    width:46px;height:46px;border-radius:12px;box-shadow:var(--sombra);
+    background:var(--azul);display:grid;place-items:center;
+  }
+  .brand .logo svg{width:30px;height:18px}
+  .brand .name{font-weight:700;font-size:1.05rem;letter-spacing:-.01em}
+  .brand .name span{
+    background:var(--grad);-webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .tag-rn{font-size:.78rem;font-weight:600;color:var(--azul);
+    border:1px solid var(--cinza-borda);background:var(--branco);
+    padding:5px 12px;border-radius:999px}
+
+  /* Hero */
+  .hero{text-align:center;padding:48px 0 36px}
+  .hero h1{
+    font-size:clamp(1.9rem,5vw,3rem);font-weight:800;line-height:1.1;
+    letter-spacing:-.025em;margin-bottom:16px;color:var(--azul);
+  }
+  .hero h1 em{font-style:normal;background:var(--grad);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{font-size:1.08rem;color:var(--texto-suave);max-width:560px;margin:0 auto}
+
+  /* Card principal */
+  .card{
+    background:var(--branco);border:1px solid var(--cinza-borda);
+    border-radius:var(--raio);box-shadow:var(--sombra);padding:8px;
+    position:relative;overflow:hidden;
+  }
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--grad)}
+
+  /* Dropzone */
+  .drop{
+    display:block;
+    border:2px dashed var(--cinza-borda);border-radius:12px;
+    padding:48px 24px;text-align:center;cursor:pointer;
+    transition:border-color .2s,background .2s;margin:16px;
+  }
+  .drop:hover,.drop.over{border-color:var(--laranja);background:#fff8f1}
+  .drop .ico{
+    width:60px;height:60px;margin:0 auto 16px;border-radius:14px;
+    background:var(--grad);display:grid;place-items:center;
+  }
+  .drop .ico svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2}
+  .drop h3{font-size:1.1rem;font-weight:600;margin-bottom:4px}
+  .drop p{color:var(--texto-suave);font-size:.92rem}
+  .drop .btn{
+    display:inline-block;margin-top:18px;background:var(--grad);color:#fff;
+    font-weight:600;font-size:.95rem;padding:11px 26px;border-radius:10px;
+    border:none;cursor:pointer;
+  }
+  input[type=file]{display:none}
+
+  /* Status / progresso */
+  .drop.hide{display:none}
+  .status{margin:0 16px 16px;display:none}
+  .status.show{display:block}
+  .bar{height:8px;background:var(--cinza-bg);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .25s}
+  .status-txt{font-size:.9rem;color:var(--texto-suave);margin-top:10px;text-align:center}
+
+  /* Resultado */
+  .result{margin:0 16px 16px;display:none}
+  .result.show{display:block}
+  .result-head{
+    display:flex;align-items:center;gap:10px;padding:14px 0;
+    font-weight:600;color:var(--laranja-esc);
+  }
+  .result-head svg{width:22px;height:22px;stroke:var(--laranja-esc);fill:none;stroke-width:2.2}
+  .dl-all{
+    width:100%;background:var(--grad);color:#fff;border:none;cursor:pointer;
+    font-weight:700;font-size:1rem;padding:14px;border-radius:11px;margin-bottom:14px;
+  }
+  .list{max-height:280px;overflow-y:auto;border:1px solid var(--cinza-borda);border-radius:11px}
+  .row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:11px 16px;border-bottom:1px solid var(--cinza-borda);font-size:.9rem;
+  }
+  .row:last-child{border-bottom:none}
+  .row .nm{font-weight:500}
+  .row .nb{color:var(--texto-suave);font-size:.82rem}
+  .row a{color:var(--laranja-esc);font-weight:600;text-decoration:none;font-size:.85rem}
+  .row a:hover{text-decoration:underline}
+  .err{display:none;margin:0 16px 16px;padding:14px 16px;border-radius:11px;
+    background:#fdf0f0;color:#b4423a;font-size:.9rem;border:1px solid #f3d4d2}
+  .err.show{display:block}
+  .nova{display:block;width:100%;margin-top:14px;background:transparent;
+    border:1px solid var(--cinza-borda);color:var(--texto-suave);cursor:pointer;
+    font-weight:600;font-size:.9rem;padding:11px;border-radius:11px}
+  .nova:hover{border-color:var(--laranja);color:var(--texto)}
+
+  /* Passos */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:40px 0}
+  .step{background:var(--cinza-card);border:1px solid var(--cinza-borda);
+    border-radius:12px;padding:22px}
+  .step .n{font-weight:800;font-size:.85rem;color:var(--laranja);letter-spacing:.04em}
+  .step h4{font-size:.98rem;margin:8px 0 4px;color:var(--azul)}
+  .step p{font-size:.88rem;color:var(--texto-suave)}
+
+  /* Rodapé */
+  footer{text-align:center;padding:36px 0 48px;color:var(--texto-suave);font-size:.84rem}
+  footer .made{margin-top:6px;font-size:.78rem;opacity:.8}
+
+  @media(max-width:640px){
+    .steps{grid-template-columns:1fr}
+    .hero{padding:32px 0 24px}
+    header{flex-direction:column;gap:14px}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 60 36" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 26 C12 12, 22 12, 30 20 C38 28, 48 28, 58 14"
+                fill="none" stroke="#EF7D00" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name">Absoluta <span>Saúde</span></div>
+    </div>
+    <div class="tag-rn">Cancelamento · RN 561</div>
+  </header>
+
+  <section class="hero">
+    <h1>Cartas de cancelamento SulAmérica <em>geradas em segundos</em></h1>
+    <p>Envie o relatório de faturamento de segurados ativos da SulAmérica e baixe automaticamente uma carta no modelo RN 561 para cada titular. Tudo no seu navegador — nenhum dado sai do seu computador.</p>
+  </section>
+
+  <div class="card">
+    <label class="drop" id="drop" for="file">
+      <div class="ico">
+        <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4l4 4"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      </div>
+      <h3>Solte o PDF da fatura aqui</h3>
+      <p>ou clique para escolher no seu computador</p>
+      <button type="button" class="btn" id="pick">Selecionar fatura</button>
+    </label>
+    <input type="file" id="file" accept="application/pdf">
+
+    <div class="status" id="status">
+      <div class="bar"><i id="bar"></i></div>
+      <div class="status-txt" id="statusTxt">Lendo a fatura…</div>
+    </div>
+
+    <div class="err" id="err"></div>
+
+    <div class="result" id="result">
+      <div class="result-head">
+        <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+        <span id="resultTitle">Cartas geradas</span>
+      </div>
+      <button class="dl-all" id="dlAll">Baixar todas (.zip)</button>
+      <div class="list" id="list"></div>
+      <button class="nova" id="nova">Processar outra fatura</button>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="n">PASSO 1</div><h4>Envie a fatura</h4><p>O relatório de faturamento de segurados ativos em PDF.</p></div>
+    <div class="step"><div class="n">PASSO 2</div><h4>Identificação automática</h4><p>Lemos o código e o nome completo de cada titular.</p></div>
+    <div class="step"><div class="n">PASSO 3</div><h4>Baixe as cartas</h4><p>Um PDF por titular, nomeado &lt;Nome&gt;&lt;Código&gt;.pdf</p></div>
+  </div>
+
+  <footer>
+    © <span id="ano"></span> Absoluta Saúde · Cartas conforme RN 561 / ANS
+    <div class="made">Ferramenta processada localmente no navegador · construída com Claude (Anthropic) - Builded by - Lucas Lyra  </div>
+  </footer>
+
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const { jsPDF } = window.jspdf;
+document.getElementById('ano').textContent = new Date().getFullYear();
+
+const drop=document.getElementById('drop'), fileInput=document.getElementById('file');
+const statusEl=document.getElementById('status'), bar=document.getElementById('bar'), statusTxt=document.getElementById('statusTxt');
+const result=document.getElementById('result'), list=document.getElementById('list'), dlAll=document.getElementById('dlAll'), resultTitle=document.getElementById('resultTitle');
+const errEl=document.getElementById('err');
+let cartas=[]; // {nome, numero, blob, arquivo}
+
+document.getElementById('pick').addEventListener('click',e=>{e.preventDefault();fileInput.click();});
+drop.addEventListener('click',e=>{ if(e.target.id!=='pick') fileInput.click(); });
+fileInput.addEventListener('change',e=>{ if(e.target.files[0]) processar(e.target.files[0]); });
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f&&f.type==='application/pdf') processar(f); });
+
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const IGNORAR=['TOTAL','RAZÃO','RAZAO','RESUMO','NOME','SEGURADO','PARENTESCO','IDENTIFICAÇÃO','IDENTIFICACAO'];
+// Apenas "TITULAR" é considerado. Demais parentescos (FILHOS, CONJUGE, etc.) são dependentes.
+// Formato SulAmérica:
+//   <código (11+ dígitos)> <NOME> <CPF (11)> <ID funcional> <data nasc dd/mm/aaaa> <idade> <PARENTESCO> <data> <prêmio>
+const RE=/^(\d{11,})\s+([A-ZÀ-Ÿ][A-ZÀ-Ÿ'.\- ]+?)\s+\d{11}\s+\d+\s+\d{2}\/\d{2}\/\d{4}\s+\d{1,3}\s+([A-ZÀ-Ÿ]+)\b/;
+
+// Reconstrói as linhas de texto de uma página.
+function reconstruirLinhas(items){
+  const its=items
+    .filter(it=>it.str && it.str.trim())
+    .map(it=>({s:it.str, x:Math.round(it.transform[4]), y:Math.round(it.transform[5])}));
+  if(!its.length) return [];
+
+  const ampX=Math.max(...its.map(i=>i.x))-Math.min(...its.map(i=>i.x));
+  const ampY=Math.max(...its.map(i=>i.y))-Math.min(...its.map(i=>i.y));
+  const eixoLinha = ampX < ampY ? 'x' : 'y';
+  const eixoOrdem = eixoLinha === 'x' ? 'y' : 'x';
+
+  const grupos=[];
+  its.forEach(it=>{
+    const v=it[eixoLinha];
+    let g=grupos.find(g=>Math.abs(g.v-v)<=2);
+    if(!g){ g={v, itens:[]}; grupos.push(g); }
+    g.itens.push(it);
+  });
+
+  return grupos
+    .map(g=>{
+      g.itens.sort((a,b)=>a[eixoOrdem]-b[eixoOrdem]);
+      return g.itens.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+    })
+    .filter(Boolean);
+}
+
+function reset(){ errEl.classList.remove('show'); result.classList.remove('show'); list.innerHTML=''; cartas=[]; }
+function showErr(m){ errEl.textContent=m; errEl.classList.add('show'); statusEl.classList.remove('show'); }
+function setBar(p,t){ bar.style.width=p+'%'; if(t) statusTxt.textContent=t; }
+
+async function processar(file){
+  reset();
+  statusEl.classList.add('show'); setBar(8,'Lendo a fatura…');
+  try{
+    const buf=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    let linhas=[];
+    for(let p=1;p<=pdf.numPages;p++){
+      const page=await pdf.getPage(p);
+      const tc=await page.getTextContent();
+      linhas=linhas.concat(reconstruirLinhas(tc.items));
+      setBar(8+Math.round(p/pdf.numPages*30),'Lendo a fatura…');
+    }
+
+    const vistos=new Set(); const benes=[];
+    linhas.forEach(ln=>{
+      const m=ln.match(RE); if(!m) return;
+      const numero=m[1].trim(); const nome=m[2].replace(/\s+/g,' ').trim();
+      const parentesco=m[3].toUpperCase(); // TITULAR, FILHOS, CONJUGE...
+      if(parentesco!=='TITULAR') return;            // só titulares
+      if(IGNORAR.some(p=>nome.toUpperCase().includes(p))) return;
+      const k=numero+'|'+nome; if(vistos.has(k)) return;
+      vistos.add(k); benes.push({numero,nome});
+    });
+
+    if(!benes.length){ showErr('Não foi possível identificar titulares neste PDF. Verifique se é o relatório de faturamento de segurados ativos da SulAmérica.'); return; }
+
+    setBar(45,'Gerando cartas…');
+    for(let i=0;i<benes.length;i++){
+      const c=gerarCarta(benes[i]);
+      cartas.push(c);
+      setBar(45+Math.round((i+1)/benes.length*55),'Gerando cartas… ('+(i+1)+'/'+benes.length+')');
+      if(i%5===0) await new Promise(r=>setTimeout(r,0));
+    }
+    mostrarResultado();
+  }catch(e){ console.error(e); showErr('Erro ao processar o PDF: '+e.message); }
+}
+
+function dataExtenso(){ const d=new Date(); return 'São Paulo, '+String(d.getDate()).padStart(2,'0')+' de '+MESES[d.getMonth()]+' de '+d.getFullYear()+'.'; }
+function sanit(s){ return s.replace(/[\\/:*?"<>|]/g,'').trim(); }
+
+function gerarCarta({nome,numero}){
+  const doc=new jsPDF({unit:'pt',format:'a4'});
+  const ML=85, MR=85, W=595.28, larg=W-ML-MR; let y=110;
+  doc.setFont('helvetica','normal'); doc.setFontSize(12); doc.setTextColor(31,41,51);
+  doc.text(dataExtenso(),ML,y); y+=46;
+  doc.text('À',ML,y); y+=18;
+  doc.text('SulAmérica',ML,y); y+=40;
+  doc.text('Prezados,',ML,y); y+=30;
+  const corpo='Venho por meio desta, solicitar o cancelamento do meu plano de Seguro Saúde N° '+numero+', a partir desta data, conforme RN561.';
+  const linhas=doc.splitTextToSize(corpo,larg);
+  doc.text(linhas,ML,y,{lineHeightFactor:1.6}); y+=linhas.length*20+24;
+  doc.text('Desde já agradeço a compreensão,',ML,y); y+=30;
+  doc.text('Atenciosamente,',ML,y); y+=80;
+  const cx=W/2;
+  doc.text('______________________________',cx,y,{align:'center'}); y+=20;
+  doc.text(nome,cx,y,{align:'center'});
+  const arquivo=sanit(nome+numero)+'.pdf';
+  return {nome,numero,arquivo,blob:doc.output('blob')};
+}
+
+function mostrarResultado(){
+  statusEl.classList.remove('show');
+  drop.classList.add('hide');
+  resultTitle.textContent=cartas.length+' carta'+(cartas.length>1?'s':'')+' gerada'+(cartas.length>1?'s':'');
+  list.innerHTML='';
+  cartas.forEach(c=>{
+    const url=URL.createObjectURL(c.blob);
+    const row=document.createElement('div'); row.className='row';
+    row.innerHTML='<div><div class="nm">'+c.nome+'</div><div class="nb">Nº '+c.numero+'</div></div>';
+    const a=document.createElement('a'); a.href=url; a.download=c.arquivo; a.textContent='Baixar PDF';
+    row.appendChild(a); list.appendChild(row);
+  });
+  result.classList.add('show');
+}
+
+dlAll.addEventListener('click',async()=>{
+  if(!cartas.length) return;
+  dlAll.textContent='Compactando…'; dlAll.disabled=true;
+  const zip=new JSZip();
+  cartas.forEach(c=>zip.file(c.arquivo,c.blob));
+  const blob=await zip.generateAsync({type:'blob'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='cartas_cancelamento_RN561_SulAmerica.zip'; a.click();
+  dlAll.textContent='Baixar todas (.zip)'; dlAll.disabled=false;
+});
+
+document.getElementById('nova').addEventListener('click',()=>{
+  reset();
+  drop.classList.remove('hide');
+  fileInput.value='';
+  drop.scrollIntoView({behavior:'smooth',block:'center'});
+});
+</script>
+</body>
+</html>
